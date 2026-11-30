@@ -301,6 +301,17 @@
 
   /* ===== Cards minor ===== */
   .card-section{scroll-margin-top:80px}
+  /* 中身が0件のセクションは閉じて出す（見出しの件数だけで判断できるように）。
+     開くと通常のカードと同じ見た目に戻る。 */
+  details.card-section > summary{cursor:pointer;list-style:none;user-select:none;display:block}
+  details.card-section > summary::-webkit-details-marker{display:none}
+  details.card-section > summary h2{border-bottom:none;margin:0}
+  details.card-section > summary::before{content:"▸";display:inline-block;margin-right:6px;
+    font-size:11px;color:var(--g-text-muted,#888);transition:transform .15s}
+  details.card-section[open] > summary::before{transform:rotate(90deg)}
+  details.card-section:not([open]) > summary h2{opacity:.65}
+  details.card-section[open] > summary{border-bottom:1px solid var(--g-border);
+    padding-bottom:8px;margin-bottom:12px}
 
   /* ===== Mobile / Responsive ===== */
   @media (max-width: 1024px){

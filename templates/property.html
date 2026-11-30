@@ -112,8 +112,8 @@
   {% endif %}
 </div>
 
-<div class="card card-section" id="sec-scan" style="margin-bottom:14px">
-  <h2>🌐 公開実装スキャン</h2>
+<details class="card card-section" id="sec-scan" style="margin-bottom:14px"{% if has_scan %} open{% endif %}>
+  <summary><h2 style="display:inline">🌐 公開実装スキャン{% if not has_scan %} <span class="small" style="font-weight:normal;color:#888">（未実行）</span>{% endif %}</h2></summary>
   <p class="small" style="margin:4px 0 8px">
     Webストリームに登録されたサイトの公開HTMLと公開gtm.jsを読み、実際に配信されている計測実装
     （GTMコンテナ・GA4/UA/広告ID・タグ構成）を確認します。<b>GTMの閲覧権限が無いコンテナや
@@ -124,7 +124,7 @@
     <span class="small" id="scan-status"></span>
   </div>
   <div id="scan-result"></div>
-</div>
+</details>
 
 <script>
 async function loadSiteScan(){
@@ -464,8 +464,8 @@ renderResult({{ d.latest_ai_run.parsed | tojson }});
     {% else %}<p class="small">設定なし</p>{% endif %}
   </div>
 
-  <div class="card card-section" id="sec-cd">
-    <h2>カスタムディメンション ({{ d.custom_dimensions|length }})</h2>
+  <details class="card card-section" id="sec-cd"{% if d.custom_dimensions %} open{% endif %}>
+    <summary><h2 style="display:inline">カスタムディメンション ({{ d.custom_dimensions|length }})</h2></summary>
     {% if d.custom_dimensions %}
     <table>
       <thead><tr><th>表示名</th><th>パラメータ</th><th>スコープ</th><th>説明</th></tr></thead>
@@ -476,10 +476,10 @@ renderResult({{ d.latest_ai_run.parsed | tojson }});
       </tbody>
     </table>
     {% else %}<p class="small">なし</p>{% endif %}
-  </div>
+  </details>
 
-  <div class="card card-section" id="sec-cm">
-    <h2>カスタム指標 ({{ d.custom_metrics|length }})</h2>
+  <details class="card card-section" id="sec-cm"{% if d.custom_metrics %} open{% endif %}>
+    <summary><h2 style="display:inline">カスタム指標 ({{ d.custom_metrics|length }})</h2></summary>
     {% if d.custom_metrics %}
     <table>
       <thead><tr><th>表示名</th><th>パラメータ</th><th>単位</th><th>スコープ</th></tr></thead>
@@ -490,7 +490,7 @@ renderResult({{ d.latest_ai_run.parsed | tojson }});
       </tbody>
     </table>
     {% else %}<p class="small">なし</p>{% endif %}
-  </div>
+  </details>
 </div>
 
 <div class="card card-section" id="sec-events" style="margin-top:16px">
@@ -587,8 +587,8 @@ renderResult({{ d.latest_ai_run.parsed | tojson }});
   {% endif %}
 </div>
 
-<div class="card card-section" id="sec-roles" style="margin-top:16px">
-  <h2>権限（自分のロール）</h2>
+<details class="card card-section" id="sec-roles"{% if d.access_bindings %} open{% endif %} style="margin-top:16px">
+  <summary><h2 style="display:inline">権限（自分のロール） ({{ (d.access_bindings or [])|length }})</h2></summary>
   {% if d.access_bindings %}
     {% for b in d.access_bindings %}
       <p class="small">{{ b.user }}:
@@ -597,7 +597,7 @@ renderResult({{ d.latest_ai_run.parsed | tojson }});
   {% else %}
     <p class="small">accessBindings APIで取得できませんでした（プロパティのAdmin権限が必要）。</p>
   {% endif %}
-</div>
+</details>
 
 <div class="card card-section" id="sec-manual" style="margin-top:16px">
   <h2>🖐 管理画面での目視確認チェックリスト（{{ manual_checks|length }}項目）</h2>
@@ -634,6 +634,18 @@ async function saveAnnotation(){
     showToast('💾 保存しました');
   } catch(e){ showToast('保存失敗'); }
 }
+
+// 畳んだセクションに目次から飛んだとき、閉じたままだと何も見えない。
+// ハッシュで指されたセクションは必ず開く（直リンクで開いた場合も同じ）。
+function openHashedSection(){
+  const h = location.hash;
+  if(!h || h.length < 2) return;
+  let el = null;
+  try { el = document.querySelector(h); } catch(e){ return; }
+  if(el && el.tagName === 'DETAILS') el.open = true;
+}
+window.addEventListener('hashchange', openHashedSection);
+openHashedSection();
 </script>
 {% endblock %}
   </div>

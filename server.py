@@ -357,7 +357,10 @@ def property_detail(pid: str):
     detail["ai_runs"] = ai_executor.list_runs(pid)
     import manual_checks
     import quality as quality_mod
+    # 公開実装スキャンを実行済みか。未実行なら説明ごと畳んで表示する。
+    has_scan = (SITE_SCANS_DIR / f"{pid}.json").exists()
     return render_template("property.html", d=detail, pid=pid, inv=inv,
+                           has_scan=has_scan,
                            ai_services=ai_prompts.AI_SERVICES,
                            manual_checks=manual_checks.PROPERTY_MANUAL_CHECKS,
                            judgement_labels=quality_mod.JUDGEMENT_LABELS)
