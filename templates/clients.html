@@ -6,8 +6,71 @@
 {% block body %}
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 14px;flex-wrap:wrap">
   <h1 style="font-size:18px;margin:0">🏢 クライアント別ダッシュボード</h1>
-  <button class="btn primary" onclick="createClient()">＋ クライアントを追加</button>
 </div>
+
+{# ── GA4アカウント単位の自動グループ ──
+   GA4のアカウント名は実質クライアント名になっていることが多いので、
+   手で割り当てなくても同じ見方ができる。割り当て作業が要らないぶん、こちらを先に出す。 #}
+{% if groups %}
+<div class="card" style="margin-bottom:16px">
+  <h2>アカウント別（自動）</h2>
+  <p class="small" style="margin-bottom:10px">
+    GA4のアカウント単位で自動的にまとめています。<b>割り当ての操作は要りません</b>。
+    GTMコンテナは測定IDで紐づけたものを数えています。
+    {% if groups_overview.n_bad %}要対応は全体で <b class="alert-error">{{ groups_overview.n_bad }}件</b>です。{% endif %}
+  </p>
+  <div class="kpi-row" style="margin-bottom:12px">
+    <div class="kpi"><b>{{ groups_overview.n_groups }}</b><span>アカウント</span></div>
+    <div class="kpi"><b>{{ groups_overview.n_properties }}</b><span>GA4プロパティ</span></div>
+    <div class="kpi"><b>{{ groups_overview.n_containers }}</b><span>紐づくGTM</span></div>
+    <div class="kpi" {% if groups_overview.n_bad %}style="border-left-color:var(--g-error)"{% endif %}>
+      <b {% if groups_overview.n_bad %}style="color:var(--g-error)"{% endif %}>{{ groups_overview.n_bad }}</b><span>要対応</span></div>
+  </div>
+
+  <table>
+    <thead><tr><th>アカウント</th><th style="text-align:right">GA4</th><th style="text-align:right">GTM</th><th style="text-align:right">平均</th><th style="text-align:right">要対応</th></tr></thead>
+    <tbody>
+      {% for g in groups %}{% if g.ga4.n > 1 %}
+      <tr>
+        <td><a class="prop" href="/accounts/{{ g.key|urlencode }}">{{ g.name }}</a></td>
+        <td style="text-align:right">{{ g.ga4.n }}</td>
+        <td style="text-align:right">{{ g.gtm.n or '—' }}</td>
+        <td style="text-align:right">{{ g.ga4.avg }}</td>
+        <td style="text-align:right">{% if g.total_bad %}<span class="alert-error">{{ g.total_bad }}</span>{% else %}—{% endif %}</td>
+      </tr>
+      {% endif %}{% endfor %}
+    </tbody>
+  </table>
+
+  {# プロパティ1件だけのアカウントは半数近くを占めるので畳む #}
+  {% if groups_overview.n_single %}
+  <details style="margin-top:10px">
+    <summary class="small" style="cursor:pointer">プロパティが1件だけのアカウント（{{ groups_overview.n_single }}件）を表示</summary>
+    <table style="margin-top:8px">
+      <tbody>
+        {% for g in groups %}{% if g.ga4.n == 1 %}
+        <tr>
+          <td><a class="prop" href="/accounts/{{ g.key|urlencode }}">{{ g.name }}</a></td>
+          <td style="text-align:right">{{ g.ga4.avg }}点</td>
+          <td style="text-align:right">{% if g.total_bad %}<span class="alert-error">要対応{{ g.total_bad }}</span>{% else %}—{% endif %}</td>
+        </tr>
+        {% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</div>
+{% endif %}
+
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 10px;flex-wrap:wrap">
+  <h2 style="margin:0;font-size:16px">手で作るクライアント（任意）</h2>
+  <button class="btn" onclick="createClient()">＋ クライアントを追加</button>
+</div>
+<p class="small" style="margin-bottom:12px">
+  <b>アカウント別で足りていれば作る必要はありません。</b>
+  複数のGA4アカウントを1社としてまとめたいとき（例: 同じ会社が別アカウントに分かれている）や、
+  PDFレポートを出したいときに使います。
+</p>
 
 {% if clients %}
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px">

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ g.name }} — アカウント別{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs"><a href="/">ホーム</a><span class="sep">/</span><a href="/clients">クライアント</a><span class="sep">/</span><span>{{ g.name }}</span></nav>
+{% endblock %}
+{% block body %}
+
+<h1 style="font-size:18px;margin:6px 0 4px">🏢 {{ g.name }}</h1>
+<p class="small" style="margin-bottom:14px">
+  GA4アカウント単位の自動グループです（割り当ての操作は要りません）。
+  {% if g.account_id %}アカウントID {{ g.account_id }}{% endif %}
+  {% if g.auth_emails %} ・ 認証Gmail: {{ g.auth_emails|join(' / ') }}{% endif %}
+</p>
+
+<div class="kpi-row">
+  <div class="kpi"><b>{{ g.ga4.n }}</b><span>GA4プロパティ</span></div>
+  <div class="kpi"><b>{{ g.ga4.avg }}</b><span>平均スコア</span></div>
+  <div class="kpi"><b>{{ g.gtm.n }}</b><span>紐づくGTM</span></div>
+  <div class="kpi" {% if g.total_bad %}style="border-left-color:var(--g-error)"{% endif %}>
+    <b {% if g.total_bad %}style="color:var(--g-error)"{% endif %}>{{ g.total_bad }}</b><span>要対応</span></div>
+</div>
+
+<div class="card">
+  <h2>GA4プロパティ（{{ g.ga4.n }}）</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>プロパティ</th><th>グレード</th><th style="text-align:right">スコア</th>
+      <th style="text-align:right">Sessions(7d)</th><th style="text-align:right">KE</th><th>状態</th>
+    </tr></thead>
+    <tbody>
+      {% for p in g.properties|sort(attribute='health_score') %}
+      <tr {% if p.ann_excluded %}class="excluded-row"{% endif %}>
+        <td><a class="prop" href="/property/{{ p.property_id }}">{{ p.display_name }}</a></td>
+        <td><span class="grade-{{ p.health_grade }}">{{ p.health_grade }}</span></td>
+        <td style="text-align:right">{{ p.health_score }}</td>
+        <td style="text-align:right">{{ '{:,}'.format(p.sessions_7d or 0) }}</td>
+        <td style="text-align:right">{{ p.key_event_count or 0 }}</td>
+        <td class="small">
+          {% if p.ann_excluded %}<span class="badge b-na">監視対象外</span>
+          {% elif p.has_error_alert %}<span class="alert-error">要対応</span>
+          {% elif not p.is_tracked %}<span class="alert-warn">未計測</span>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<details class="card card-section" id="sec-gtm"{% if g.containers %} open{% endif %}>
+  <summary><h2 style="display:inline">紐づくGTMコンテナ（{{ g.gtm.n }}）</h2></summary>
+  {% if g.containers %}
+  <p class="small" style="margin-bottom:8px">このアカウントのプロパティの測定IDを受けているコンテナです。</p>
+  <table>
+    <thead><tr><th>コンテナ</th><th>GTMアカウント</th><th style="text-align:right">タグ</th></tr></thead>
+    <tbody>
+      {% for c in g.containers %}
+      <tr>
+        <td><a class="prop" href="/gtm/{{ c.container_id }}/tag">{{ c.name or c.container_id }}</a></td>
+        <td class="small">{{ c.account_name or '—' }}</td>
+        <td style="text-align:right">{{ c.tag_count if c.tag_count is defined else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="small">測定IDで紐づくGTMコンテナは見つかりませんでした。GTMの閲覧権限が無い、またはGTMを使っていない可能性があります。</p>
+  {% endif %}
+</details>
+
+<p class="small" style="margin-top:14px">
+  複数のアカウントを1社としてまとめたい場合や、PDFレポートが要る場合は
+  <a class="prop" href="/clients">クライアント</a>を手で作れます。
+</p>
+
+{% endblock %}

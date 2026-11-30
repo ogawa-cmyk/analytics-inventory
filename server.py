@@ -1092,7 +1092,30 @@ def clients_page():
     cards = []
     for cid, c in cs.items():
         cards.append({"client_id": cid, **c, "summary": clients_mod.summarize(c, inv)})
-    return render_template("clients.html", inv=inv, clients=cards)
+
+    # GA4アカウント単位の自動グループ。手で割り当てなくても同じ見方ができる。
+    # （アカウント名が実質クライアント名になっているため）
+    try:
+        import account_groups
+        cross = crossref.build(inv.get("properties") or [], inv.get("gtm_containers") or [])
+        groups = account_groups.build(inv, cross)
+        groups_overview = account_groups.overview(groups)
+    except Exception:
+        groups, groups_overview = [], {}
+    return render_template("clients.html", inv=inv, clients=cards,
+                           groups=groups, groups_overview=groups_overview)
+
+
+@app.route("/accounts/<path:key>")
+def account_group_detail(key: str):
+    """GA4アカウント単位の詳細。クライアント詳細と同じ見方を、割り当てなしで出す。"""
+    import account_groups
+    inv = _load_inventory()
+    cross = crossref.build(inv.get("properties") or [], inv.get("gtm_containers") or [])
+    g = account_groups.get(inv, cross, key)
+    if not g:
+        abort(404)
+    return render_template("account_detail.html", inv=inv, g=g)
 
 
 @app.route("/clients/<cid>")
